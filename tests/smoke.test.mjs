@@ -1460,6 +1460,10 @@ test('timed session finish asks for a billing choice and keeps the session activ
 });
 
 test('timed session can be billed for actual elapsed time or the full countdown duration', () => {
+  const start = source.indexOf('function finishSession(');
+  const end = source.indexOf('function extendSession(', start);
+  const finishSource = source.slice(start, end);
+  assert.ok(start >= 0 && end > start, 'finishSession function must exist');
   for (const mode of ['actual', 'full']) {
     const startedAt = Date.now() - (20 * 60 * 1000 - 5000);
     const data = {

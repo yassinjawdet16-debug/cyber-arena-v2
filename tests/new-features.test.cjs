@@ -41,7 +41,7 @@ test('timed finish offers actual-playtime and full-duration billing without chan
   extract('finishSession','confirmFinishChoice'),
   extract('confirmFinishChoice','finishStationCharge'),
   extract('finishStationCharge','extendSession')
- ].join('\\n');
+ ].join('\n');
  for(const mode of ['actual','full']){
   let now=10000000,form='',confirmForm=()=>{},status='';
   const realDate=Date;class MockDate extends realDate{static now(){return now}}

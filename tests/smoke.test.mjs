@@ -1405,3 +1405,101 @@ test('iPhone language layout provides safe areas, touch targets and long-label w
  assert.match(html,/@media\(max-width:360px\)/);
  assert.match(html,/font-size:16px;min-height:44px/);
 });
+
+
+test('timed session finish asks for a billing choice and keeps the session active until selected', () => {
+  const start = source.indexOf('function finishSession(');
+  const end = source.indexOf('function extendSession(', start);
+  const finishSource = source.slice(start, end);
+  assert.ok(start >= 0 && end > start, 'finishSession function must exist');
+
+  function makeHarness() {
+    const startedAt = Date.now() - 20 * 60 * 1000;
+    const data = {
+      stations: [{ id: 'PS5-02', rate: 5000, type: 'PS5' }],
+      active: { 'PS5-02': { id: 'timed-1', stationId: 'PS5-02', startedAt, durationMinutes: 30, endsAt: startedAt + 30 * 60000, rate: 5000, discount: 0 } },
+      sessions: [], bills: [], adjustments: [], archives: {}, settings: { pin: '1234' }
+    };
+    let selected = 'actual';
+    let confirmation = null;
+    let modalBody = '';
+    const calls = [];
+    let uidCounter = 0;
+    const helpers = {
+      activeFor: id => data.active[id],
+      chargeFor: (station, from, to, discount = 0) => {
+        const mins = Math.max(0, (Number(to) - Number(from)) / 60000);
+        const raw = mins / 60 * Number(station.rate);
+        const safeDiscount = Math.min(Math.floor(raw / 250) * 250, Math.floor(Math.max(0, Number(discount) || 0) / 250) * 250);
+        return { mins, raw, discount: safeDiscount, final: Math.round(Math.max(0, raw - safeDiscount) / 250) * 250 };
+      },
+      uid: prefix => prefix + '-' + (++uidCounter),
+      baghdadDayStart: () => '2026-12-13',
+      localDateKey: () => '2026-12-13',
+      save: () => true,
+      renderAll: () => calls.push('render'),
+      setStatus: message => calls.push(message),
+      openBillPreview: id => calls.push('preview:' + id),
+      openForm: (title, body, onConfirm) => { modalBody = body; confirmation = onConfirm; },
+      document: { querySelector: () => ({ value: selected }) }
+    };
+    const harness = new Function('initialData', 'helpers', 'Date', 'JSON',
+      `let data=initialData;
+      const {activeFor,chargeFor,uid,baghdadDayStart,localDateKey,save,renderAll,setStatus,openBillPreview,openForm,document}=helpers;
+      ${finishSource}
+      return {finishSession,getData:()=>data};`)(data, helpers, Date, JSON);
+    return { ...harness, calls, getModal: () => ({ body: modalBody, confirm: confirmation }), select: value => { selected = value; } };
+  }
+
+  const h = makeHarness();
+  h.finishSession('PS5-02');
+  assert.ok(h.getData().active['PS5-02'], 'session remains active while the owner chooses');
+  assert.equal(h.getData().sessions.length, 0);
+  assert.match(h.getModal().body, /Charge actual playtime/);
+  assert.match(h.getModal().body, /Charge full \\d+ minutes/);
+});
+
+test('timed session can be billed for actual elapsed time or the full countdown duration', () => {
+  for (const mode of ['actual', 'full']) {
+    const startedAt = Date.now() - 20 * 60 * 1000;
+    const data = {
+      stations: [{ id: 'PS5-02', rate: 5000, type: 'PS5' }],
+      active: { 'PS5-02': { id: 'timed-1', stationId: 'PS5-02', startedAt, durationMinutes: 30, endsAt: startedAt + 30 * 60000, rate: 5000, discount: 0 } },
+      sessions: [], bills: [], adjustments: [], archives: {}, settings: { pin: '1234' }
+    };
+    let selected = mode;
+    let confirmation = null;
+    const helpers = {
+      activeFor: id => data.active[id],
+      chargeFor: (station, from, to, discount = 0) => {
+        const mins = Math.max(0, (Number(to) - Number(from)) / 60000);
+        const raw = mins / 60 * Number(station.rate);
+        const safeDiscount = Math.min(Math.floor(raw / 250) * 250, Math.floor(Math.max(0, Number(discount) || 0) / 250) * 250);
+        return { mins, raw, discount: safeDiscount, final: Math.round(Math.max(0, raw - safeDiscount) / 250) * 250 };
+      },
+      uid: prefix => prefix + '-1',
+      baghdadDayStart: () => '2026-12-13',
+      localDateKey: () => '2026-12-13',
+      save: () => true,
+      renderAll: () => {},
+      setStatus: () => {},
+      openBillPreview: () => {},
+      openForm: (_title, _body, onConfirm) => { confirmation = onConfirm; },
+      document: { querySelector: () => ({ value: selected }) }
+    };
+    const harness = new Function('initialData', 'helpers', 'Date', 'JSON',
+      `let data=initialData;
+      const {activeFor,chargeFor,uid,baghdadDayStart,localDateKey,save,renderAll,setStatus,openBillPreview,openForm,document}=helpers;
+      ${finishSource}
+      return {finishSession,getData:()=>data};`)(data, helpers, Date, JSON);
+    harness.finishSession('PS5-02');
+    confirmation();
+    const completed = harness.getData().sessions[0];
+    assert.equal(completed.billingMode, mode);
+    assert.equal(completed.playedMinutes, 20);
+    assert.equal(completed.minutes, mode === 'actual' ? 20 : 30);
+    assert.equal(completed.charge, mode === 'actual' ? 1750 : 2500);
+    assert.equal(harness.getData().bills[0].amount, completed.charge);
+    assert.equal(harness.getData().adjustments[0].amount, completed.charge);
+  }
+});

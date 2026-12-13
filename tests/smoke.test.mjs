@@ -1456,7 +1456,7 @@ test('timed session finish asks for a billing choice and keeps the session activ
   assert.ok(h.getData().active['PS5-02'], 'session remains active while the owner chooses');
   assert.equal(h.getData().sessions.length, 0);
   assert.match(h.getModal().body, /Charge actual playtime/);
-  assert.match(h.getModal().body, /Charge full \\d+ minutes/);
+  assert.match(h.getModal().body, /Charge full \d+ minutes/);
 });
 
 test('timed session can be billed for actual elapsed time or the full countdown duration', () => {

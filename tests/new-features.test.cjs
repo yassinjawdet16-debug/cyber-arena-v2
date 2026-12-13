@@ -67,7 +67,7 @@ console.log('PASS transfer, independent finish, and finish-all combined receipt'
   assert.equal(data.bills[0].amount,session.charge);
   assert.equal(data.adjustments[0].amount,session.charge);
  }
-}})();
+})();
 
 (()=>{
  const start=source.indexOf('function extendSession('),end=source.indexOf('function editDiscount(',start);

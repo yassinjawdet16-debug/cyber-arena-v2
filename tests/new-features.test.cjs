@@ -31,3 +31,51 @@ assert.equal(Object.keys(active).length,0,'finish all frees every station');
 assert.equal(data.bills[0].items.length,2,'finish all creates one combined bill');
 assert.equal(data.bills[0].amount,8000,'finish all preserves total');
 console.log('PASS transfer, independent finish, and finish-all combined receipt');
+
+
+test('timed finish offers actual-playtime and full-duration billing without changing existing discount flow',()=>{
+ const extract=(name,next)=>{const a=source.indexOf('function '+name+'('),b=source.indexOf('function '+next+'(',a);assert.ok(a>=0&&b>a,name);return source.slice(a,b)};
+ const code=[
+  extract('sessionElapsed','pauseSession'),
+  extract('sessionSegments','combineSessions'),
+  extract('finishSession','confirmFinishChoice'),
+  extract('confirmFinishChoice','finishStationCharge'),
+  extract('finishStationCharge','extendSession')
+ ].join('\\n');
+ for(const mode of ['actual','full']){
+  let now=10000000,form='',confirmForm=()=>{},status='';
+  const realDate=Date;class MockDate extends realDate{static now(){return now}}
+  const active={'PS5-02':{id:'TIMED-1',stationId:'PS5-02',startedAt:now-20*60000,durationMinutes:30,endsAt:now+10*60000,rate:5000,discount:0}};
+  const data={stations:[{id:'PS5-02',rate:5000}],active,sessions:[],adjustments:[],bills:[],archives:{},settings:{}};
+  let seq=0;
+  const ctx={data,Date:MockDate,Math,Number,Object,Array,JSON,console,
+   activeFor:id=>active[id]||null,uid:p=>p+'-'+(++seq),round250:n=>Math.round(n/250)*250,
+   money:n=>String(n),sessionElapsed:(a,n=Date.now())=>Math.max(0,(a.pausedAt||n)-a.startedAt-(a.pausedMs||0)),
+   allSessions:()=>data.sessions,localDateKey:()=> '2026-12-13',setStatus:s=>status=s,
+   openForm:(title,body,cb)=>{form=body;confirmForm=cb},closeModal:()=>{},save:()=>{},renderAll:()=>{},openBillPreview:()=>{},
+   document:{getElementById:id=>({value:id==='finishChargeMode'?mode:id==='finishDiscountType'?'fixed':id==='finishScope'?'one':'0'})},
+   confirm:()=>true};
+  vm.createContext(ctx);vm.runInContext(code,ctx);
+  ctx.finishSession('PS5-02');
+  assert.match(form,/Charge actual playtime/);assert.match(form,/Charge full 30 minutes/);
+  confirmForm();
+  const session=data.sessions[0];
+  assert.equal(session.billingMode,mode);
+  assert.equal(session.playedMinutes,20);
+  assert.equal(session.minutes,mode==='actual'?20:30);
+  assert.equal(session.charge,mode==='actual'?1750:2500);
+  assert.equal(data.bills[0].amount,session.charge);
+  assert.equal(data.adjustments[0].amount,session.charge);
+ }
+});
+
+test('extending a timed session increases both its countdown and full-duration charge amount',()=>{
+ const start=source.indexOf('function extendSession('),end=source.indexOf('function editDiscount(',start);
+ const code=source.slice(start,end);
+ let now=10000000;const active={'PS5-02':{id:'T1',stationId:'PS5-02',startedAt:now,durationMinutes:30,endsAt:now+30*60000,rate:5000}};
+ let confirmForm=()=>{};
+ const ctx={activeFor:id=>active[id],openForm:(t,b,cb)=>{confirmForm=cb},document:{getElementById:()=>({value:'15'})},save:()=>{},renderAll:()=>{},closeModal:()=>{}};
+ vm.createContext(ctx);vm.runInContext(code,ctx);ctx.extendSession('PS5-02');confirmForm();
+ assert.equal(active['PS5-02'].durationMinutes,45);
+ assert.equal(active['PS5-02'].endsAt,now+45*60000);
+});

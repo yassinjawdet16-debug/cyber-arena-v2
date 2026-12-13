@@ -1503,3 +1503,12 @@ test('timed session can be billed for actual elapsed time or the full countdown 
     assert.equal(harness.getData().adjustments[0].amount, completed.charge);
   }
 });
+
+
+test('extending a timed session also extends the full-duration billing option', () => {
+  const start = source.indexOf('function extendSession(');
+  const end = source.indexOf('function editDiscount(', start);
+  const code = source.slice(start, end);
+  assert.match(code, /a\.endsAt\+=n\*60000;if\(Number\.isSafeInteger\(Number\(a\.durationMinutes\)\)/);
+  assert.match(source, /Charge full \$\{Number\(a\.durationMinutes\)\} minutes/);
+});

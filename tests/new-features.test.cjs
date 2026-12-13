@@ -33,7 +33,7 @@ assert.equal(data.bills[0].amount,8000,'finish all preserves total');
 console.log('PASS transfer, independent finish, and finish-all combined receipt');
 
 
-test('timed finish offers actual-playtime and full-duration billing without changing existing discount flow',()=>{
+(()=>{
  const extract=(name,next)=>{const a=source.indexOf('function '+name+'('),b=source.indexOf('function '+next+'(',a);assert.ok(a>=0&&b>a,name);return source.slice(a,b)};
  const code=[
   extract('sessionElapsed','pauseSession'),
@@ -67,9 +67,9 @@ test('timed finish offers actual-playtime and full-duration billing without chan
   assert.equal(data.bills[0].amount,session.charge);
   assert.equal(data.adjustments[0].amount,session.charge);
  }
-});
+}})();
 
-test('extending a timed session increases both its countdown and full-duration charge amount',()=>{
+(()=>{
  const start=source.indexOf('function extendSession('),end=source.indexOf('function editDiscount(',start);
  const code=source.slice(start,end);
  let now=10000000;const active={'PS5-02':{id:'T1',stationId:'PS5-02',startedAt:now,durationMinutes:30,endsAt:now+30*60000,rate:5000}};
@@ -78,4 +78,4 @@ test('extending a timed session increases both its countdown and full-duration c
  vm.createContext(ctx);vm.runInContext(code,ctx);ctx.extendSession('PS5-02');confirmForm();
  assert.equal(active['PS5-02'].durationMinutes,45);
  assert.equal(active['PS5-02'].endsAt,now+45*60000);
-});
+})();

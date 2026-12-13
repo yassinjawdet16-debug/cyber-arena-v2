@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - main
+      - cyber-arena-v2-safe-updates
   workflow_dispatch:
 
 jobs:

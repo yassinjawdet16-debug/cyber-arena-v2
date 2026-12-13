@@ -1414,7 +1414,7 @@ test('timed session finish asks for a billing choice and keeps the session activ
   assert.ok(start >= 0 && end > start, 'finishSession function must exist');
 
   function makeHarness() {
-    const startedAt = Date.now() - 20 * 60 * 1000;
+    const startedAt = Date.now() - (20 * 60 * 1000 - 5000);
     const data = {
       stations: [{ id: 'PS5-02', rate: 5000, type: 'PS5' }],
       active: { 'PS5-02': { id: 'timed-1', stationId: 'PS5-02', startedAt, durationMinutes: 30, endsAt: startedAt + 30 * 60000, rate: 5000, discount: 0 } },
@@ -1461,7 +1461,7 @@ test('timed session finish asks for a billing choice and keeps the session activ
 
 test('timed session can be billed for actual elapsed time or the full countdown duration', () => {
   for (const mode of ['actual', 'full']) {
-    const startedAt = Date.now() - 20 * 60 * 1000;
+    const startedAt = Date.now() - (20 * 60 * 1000 - 5000);
     const data = {
       stations: [{ id: 'PS5-02', rate: 5000, type: 'PS5' }],
       active: { 'PS5-02': { id: 'timed-1', stationId: 'PS5-02', startedAt, durationMinutes: 30, endsAt: startedAt + 30 * 60000, rate: 5000, discount: 0 } },

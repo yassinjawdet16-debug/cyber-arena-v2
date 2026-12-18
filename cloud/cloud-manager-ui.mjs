@@ -183,7 +183,17 @@ function argsFor(action,stationId){
   case 'timed':return ['start',{stationId,id:newId(),at,minutes}];
   case 'extend':return ['extend',{stationId,minutes,at}];
   case 'discount':return ['discount',{stationId,type:el('discountType').value,value:safeNumber('discount')}];
-  case 'finish':return ['finish',{stationId,endedAt:at,billId:newId(),movementId:newId(),businessDay}];
+  case 'finish':{
+   let chargeMode='actual';
+   const active=session.current().state.active[stationId];
+   if(Number.isSafeInteger(active?.durationMinutes)&&active.durationMinutes>0){
+    const choice=window.prompt('Finish timed session:\\n1 = Charge actual played time\\n2 = Charge the full '+active.durationMinutes+'-minute package\\nEnter 1 or 2.','1');
+    if(choice===null)throw Error('Finish cancelled');
+    if(choice==='2')chargeMode='fixed-duration';
+    else if(choice!=='1')throw Error('Choose 1 for actual time or 2 for the full timed package');
+   }
+   return ['finish',{stationId,endedAt:at,billId:newId(),movementId:newId(),businessDay,chargeMode}];
+  }
   case 'sale':return ['sale',{id:newId(),movementId:newId(),name:el('product').value.trim(),qty:safeNumber('qty'),price:safeNumber('price'),at,businessDay}];
   case 'cash':return ['cash',{id:newId(),amount:safeNumber('amount'),description:el('description').value.trim(),at,businessDay}];
   case 'archive':return ['archive',{businessDay,at}];

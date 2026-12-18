@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCloudUiSession} from '../cloud/cloud-ui-session.mjs';
+import {iraqBusinessDay} from '../cloud/business-day.mjs';
 const state=()=>({stations:Array.from({length:16},(_,i)=>({id:i===0?'VIP-01':(i<8?'PS5-':'PS4-')+String(i+1).padStart(2,'0'),type:i===0?'VIP':i<8?'PS5':'PS4',rate:i===0?10000:i<8?5000:3000})),active:{},sessions:[],archives:{},bills:[],sales:[],adjustments:[],settings:{}});
 function backend(){
  let data=state(),revision=1,writes=0,uncertain=false;
@@ -43,7 +44,7 @@ test('two devices can sequentially commit after refresh without losing income',a
  await a.refresh();await c.refresh();
  await a.execute('start',{stationId:'PS5-02',id:'S1',at:1000});
  await c.refresh();
- await c.execute('sale',{id:'sale-1',movementId:'movement-1',name:'Water',qty:2,price:500,at:2000,businessDay:'2026-10-22'});
+ await c.execute('sale',{id:'sale-1',movementId:'movement-1',name:'Water',qty:2,price:500,at:2000,businessDay:iraqBusinessDay(2000)});
  assert.equal(b.data.active['PS5-02'].id,'S1');
  assert.equal(b.data.sales[0].total,1000);
  assert.equal(b.data.adjustments[0].amount,1000);

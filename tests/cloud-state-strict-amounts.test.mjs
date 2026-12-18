@@ -13,7 +13,7 @@ test('string-encoded bill amount is rejected even if numerically equal',()=>{
 });
 test('string-encoded linked cash movement amount is rejected',()=>{
  const s=state();s.adjustments[0].amount='2500';
- assert.throws(()=>validateCloudState(s),/Cash movement amount mismatch/);
+ assert.throws(()=>validateCloudState(s),/Invalid cash movement amount/);
 });
 test('valid integer IQD amounts continue to pass',()=>{
  assert.equal(validateCloudState(state()).valid,true);

@@ -21,6 +21,6 @@ test('percentage discount and nearest 250 IQD rounding',()=>{
 test('invalid finish does not modify financial records',()=>{
  const s=state();cloudCommands.start({stationId:'PS4-09',id:'S1',at:100000})(s);
  const before=JSON.stringify(s);
- assert.throws(()=>cloudCommands.finish({stationId:'PS4-09',endedAt:99999,billId:'B1',movementId:'M1',businessDay:iraqBusinessDay(99999)})(s),/Invalid active session/);
+ assert.throws(()=>cloudCommands.finish({stationId:'PS4-09',endedAt:99999,billId:'B1',movementId:'M1',businessDay:iraqBusinessDay(99999)})(s),/Invalid completion/);
  assert.equal(JSON.stringify(s),before);
 });

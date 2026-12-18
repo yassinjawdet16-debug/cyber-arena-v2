@@ -8,7 +8,7 @@ test('reject unsafe raw charge even with 100 percent discount, without partial b
  const s=state();
  cloudCommands.start({stationId:'VIP-01',id:'session-1',at:0})(s);
  cloudCommands.discount({stationId:'VIP-01',type:'percent',value:100})(s);
- const endedAt=36_000_000;
+ const endedAt=43_200_000;
  s.stations[0].rate=Number.MAX_SAFE_INTEGER;s.active['VIP-01'].rate=Number.MAX_SAFE_INTEGER;
  assert.throws(()=>cloudCommands.finish({stationId:'VIP-01',endedAt,billId:'bill-1',movementId:'movement-1',businessDay:iraqBusinessDay(endedAt)})(s),/Invalid session charge/);
  assert.equal(s.sessions.length,0);assert.equal(s.bills.length,0);assert.equal(s.adjustments.length,0);

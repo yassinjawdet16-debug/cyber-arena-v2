@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {cloudCommands} from '../cloud/cloud-commands.mjs';
 import {iraqBusinessDay} from '../cloud/business-day.mjs';
 const station={id:'VIP-01',type:'VIP',rate:10000};
-const state=()=>({stations:[station],active:{},sessions:[],archives:{},bills:[],sales:[],adjustments:[]});
+const state=()=>({stations:[{...station}],active:{},sessions:[],archives:{},bills:[],sales:[],adjustments:[]});
 test('reject unsafe raw charge even with 100 percent discount, without partial billing',()=>{
  const s=state();
  cloudCommands.start({stationId:'VIP-01',id:'session-1',at:0})(s);

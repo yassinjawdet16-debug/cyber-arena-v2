@@ -94,6 +94,10 @@ begin
  if v_revision<>p_expected_revision then
    raise exception 'Cloud revision conflict: reload before saving' using errcode='40001';
  end if;
+ -- Keep the database revision within JavaScript's exact integer range.
+ if v_revision>=9007199254740991 then
+   raise exception 'Cloud revision limit reached; writes are blocked';
+ end if;
  update public.arena_cloud_state s set revision=s.revision+1,state=p_state,
  updated_by=auth.uid(),updated_at=now() where s.singleton_id=1
  returning s.revision into v_revision;

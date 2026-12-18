@@ -16,6 +16,6 @@ test('reject unsafe raw charge even with 100 percent discount, without partial b
 test('normal completed session still creates one bill and movement',()=>{
  const s=state(),at=Date.parse('2026-10-22T10:00:00Z');
  cloudCommands.start({stationId:'VIP-01',id:'session-1',at})(s);
- cloudCommands.finish({stationId:'VIP-01',endedAt:at+3600000,billId:'bill-1',movementId:'movement-1',businessDay:'2026-10-22'})(s);
+ cloudCommands.finish({stationId:'VIP-01',endedAt:at+3600000,billId:'bill-1',movementId:'movement-1',businessDay:iraqBusinessDay(at+3600000)})(s);
  assert.equal(s.sessions[0].charge,10000);assert.equal(s.bills[0].amount,10000);assert.equal(s.adjustments[0].amount,10000);
 });

@@ -12,6 +12,6 @@ for(const startedAt of ['1000',null,-1,Number.MAX_SAFE_INTEGER+1]){
 }
 test('valid active session can still finish',()=>{
  const s=state();
- cloudCommands.finish({stationId:'VIP-01',endedAt:61000,billId:'bill-1',movementId:'movement-1',businessDay:'1970-01-01'})(s);
+ cloudCommands.finish({stationId:'VIP-01',endedAt:36061000,billId:'bill-1',movementId:'movement-1',businessDay:iraqBusinessDay(36061000)})(s);
  assert.equal(s.bills.length,1);assert.equal(s.adjustments.length,1);assert.equal(s.sessions.length,1);
 });

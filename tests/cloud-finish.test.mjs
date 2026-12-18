@@ -10,7 +10,7 @@ test('finishing one-hour VIP creates matching 10000 IQD session, bill and cash r
  cloudCommands.finish({stationId:'VIP-01',endedAt:43200000,billId:'B1',movementId:'M1',businessDay:iraqBusinessDay(43200000)})(s);
  assert.equal(s.sessions[0].charge,10000);assert.equal(s.bills[0].amount,10000);assert.equal(s.adjustments[0].amount,10000);
  assert.equal(s.active['VIP-01'],undefined);assert.equal(prepareCloudState(s).sessions.length,1);
- assert.throws(()=>cloudCommands.finish({stationId:'VIP-01',endedAt:43200000,billId:'B2',movementId:'M2',businessDay:iraqBusinessDay(43200000)})(s),/Invalid completion/);
+ assert.throws(()=>cloudCommands.finish({stationId:'VIP-01',endedAt:43200000,billId:'B2',movementId:'M2',businessDay:iraqBusinessDay(43200000)})(s),/Invalid active session/);
 });
 test('percentage discount and nearest 250 IQD rounding',()=>{
  const s=state();cloudCommands.start({stationId:'PS5-02',id:'S1',at:39600000})(s);

@@ -12,3 +12,16 @@ test('legacy bill without stationId remains accepted',()=>{
  const s=state();delete s.bills[0].stationId;
  assert.equal(validateCloudState(s).valid,true);
 });
+
+test('matching bill hourly rate is valid',()=>{
+ const v=state();v.bills[0].rate=10000;
+ assert.equal(validateCloudState(v).valid,true);
+});
+test('mismatched bill hourly rate is rejected',()=>{
+ const v=state();v.bills[0].rate=5000;
+ assert.throws(()=>validateCloudState(v),/Bill hourly rate mismatch/);
+});
+test('legacy bill without hourly rate remains accepted',()=>{
+ const v=state();delete v.bills[0].rate;
+ assert.equal(validateCloudState(v).valid,true);
+});

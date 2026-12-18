@@ -215,7 +215,7 @@ document.addEventListener('click',async event=>{
   try{session?.lock()}catch(_){}
   hideUnverifiedCloudView();
   message('BLOCKED / OUTCOME MAY BE UNCERTAIN: '+e.message+'. Refresh and inspect cloud records before considering another action.');
- }finally{busy=false;if(needsRefresh&&session){try{session.lock()}catch(_){}}buttons()}
+ }finally{busy=false;if(needsRefresh&&session){try{session.lock()}catch(_){}hideUnverifiedCloudView()}buttons()}
 });
 buttons();
 setInterval(updateCountdowns,1000);

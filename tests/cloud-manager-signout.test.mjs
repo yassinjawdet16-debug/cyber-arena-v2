@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const ui=readFileSync(new URL('../cloud/cloud-manager-ui.mjs',import.meta.url),'utf8');
 test('owner cannot switch cloud identity without signing out',()=>{
  assert.match(ui,/el\('login'\)\.disabled=busy\|\|Boolean\(client\)/);
- assert.match(ui,/if\(busy\|\|client\)return;busy=true;buttons\(\)/);
+ assert.match(ui,/if\(busy\|\|client\)return;const startedEpoch=connectionEpoch;busy=true;buttons\(\)/);
 });
 test('sign-out clears sensitive cloud financial and recovery views',()=>{
  assert.match(ui,/client\?\.logout\(\);client=null;session=null/);

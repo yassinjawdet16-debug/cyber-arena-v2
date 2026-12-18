@@ -42,6 +42,9 @@ export function validateCloudState(state){
   if(!Number.isSafeInteger(session.charge)||session.charge<0||session.charge%250!==0)fail('Invalid completed session charge: '+session.id);
   if(session.rate!==undefined&&session.rate!==expectedStations.find(st=>st.id===session.stationId).rate)fail('Invalid completed session rate: '+session.id);
   if(session.rawCharge!==undefined&&(!Number.isSafeInteger(session.rawCharge)||session.rawCharge<0))fail('Invalid completed session raw charge: '+session.id);
+  if(session.chargeMode!==undefined&& !['actual','fixed-duration'].includes(session.chargeMode))fail('Invalid completed session charge mode: '+session.id);
+  if(session.chargeBasisMinutes!==undefined&&(!Number.isFinite(session.chargeBasisMinutes)||session.chargeBasisMinutes<0))fail('Invalid completed session charge basis: '+session.id);
+  if(session.chargeMode==='fixed-duration'&&(!Number.isSafeInteger(session.durationMinutes)||session.durationMinutes<=0||session.chargeBasisMinutes!==session.durationMinutes))fail('Invalid fixed-duration session charge basis: '+session.id);
  }
  for(const [stationId,session] of Object.entries(state.active)){
   if(!expectedStations.some(x=>x.id===stationId)||!object(session)||session.stationId!==stationId)fail('Invalid active station');
@@ -77,6 +80,8 @@ export function validateCloudState(state){
   if(!Number.isSafeInteger(b.amount)||b.amount<0||b.amount%250!==0||b.amount!==completed.get(b.sessionId).charge)fail('Bill amount mismatch: '+b.id);
   if(b.stationId!==undefined&&b.stationId!==completed.get(b.sessionId).stationId)fail('Bill station mismatch: '+b.id);
   if(b.rate!==undefined&&b.rate!==expectedStations.find(st=>st.id===completed.get(b.sessionId).stationId).rate)fail('Bill hourly rate mismatch: '+b.id);
+  if(b.chargeMode!==undefined&&b.chargeMode!==completed.get(b.sessionId).chargeMode)fail('Bill charge mode mismatch: '+b.id);
+  if(b.chargeBasisMinutes!==undefined&&b.chargeBasisMinutes!==completed.get(b.sessionId).chargeBasisMinutes)fail('Bill charge basis mismatch: '+b.id);
  }
  for(const m of state.adjustments){
   if(m.kind!=='session'||!m.sessionId)continue;

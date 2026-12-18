@@ -5,7 +5,7 @@ const state=()=>({
  stations:Array.from({length:16},(_,i)=>({id:i===0?'VIP-01':(i<8?'PS5-':'PS4-')+String(i+1).padStart(2,'0'),type:i===0?'VIP':i<8?'PS5':'PS4',rate:i===0?10000:i<8?5000:3000})),
  active:{},sessions:[],archives:{},bills:[],sales:[],adjustments:[],settings:{}
 });
-function mock(){let revision=0,data=state(),writes=0;return {client:{
+function mock(){let revision=1,data=state(),writes=0;return {client:{
  async read(){return {initialized:true,revision,state:structuredClone(data)}},
  async write(expected,next){assert.equal(expected,revision);data=structuredClone(next);writes++;return ++revision}
  },get writes(){return writes},get data(){return data}}}
@@ -18,7 +18,7 @@ test('successful refresh and start commits once',async()=>{
  const m=mock(),ui=createCloudUiSession(m.client);
  await ui.refresh();await ui.execute('start',{stationId:'VIP-01',id:'S1',at:1000});
  assert.equal(m.writes,1);assert.equal(m.data.active['VIP-01'].id,'S1');
- assert.equal(ui.status().revision,1);
+ assert.equal(ui.status().revision,2);
 });
 test('failed render after write blocks retry without duplicate writes',async()=>{
  const m=mock();let calls=0;

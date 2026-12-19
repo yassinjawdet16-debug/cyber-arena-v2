@@ -80,6 +80,8 @@ export function validateCloudState(state){
   if(!Number.isSafeInteger(b.amount)||b.amount<0||b.amount%250!==0||b.amount!==completed.get(b.sessionId).charge)fail('Bill amount mismatch: '+b.id);
   if(b.stationId!==undefined&&b.stationId!==completed.get(b.sessionId).stationId)fail('Bill station mismatch: '+b.id);
   if(b.rate!==undefined&&b.rate!==expectedStations.find(st=>st.id===completed.get(b.sessionId).stationId).rate)fail('Bill hourly rate mismatch: '+b.id);
+  if(b.rawAmount!==undefined&&(!Number.isSafeInteger(b.rawAmount)||b.rawAmount<0))fail('Invalid bill raw amount: '+b.id);
+  if(b.discountAmount!==undefined&&(!Number.isSafeInteger(b.discountAmount)||b.discountAmount<0||b.discountAmount>b.amount&&b.amount===0))fail('Invalid bill discount amount: '+b.id);
   if(b.chargeMode!==undefined&&b.chargeMode!==completed.get(b.sessionId).chargeMode)fail('Bill charge mode mismatch: '+b.id);
   if(b.chargeBasisMinutes!==undefined&&b.chargeBasisMinutes!==completed.get(b.sessionId).chargeBasisMinutes)fail('Bill charge basis mismatch: '+b.id);
  }

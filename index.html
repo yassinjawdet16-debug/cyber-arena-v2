@@ -15,6 +15,17 @@
 </style>
 </head>
 <body>
+<div id="cloudRecoveryPanel" class="card no-print hidden" style="max-width:560px;margin:22px auto;padding:18px">
+ <h2>🔐 Reset Cyber Arena cloud password</h2>
+ <p id="cloudRecoveryMessage" class="muted">Complete the password reset for your Supabase account.</p>
+ <div id="cloudRecoveryForm">
+  <label>Supabase project URL</label><input id="recoveryProjectUrl" type="url" autocomplete="url" placeholder="https://project.supabase.co">
+  <label>Public anon / publishable key</label><input id="recoveryPublicKey" autocomplete="off" placeholder="Public key only">
+  <label>New password</label><input id="recoveryNewPassword" type="password" autocomplete="new-password" minlength="8">
+  <label>Confirm new password</label><input id="recoveryConfirmPassword" type="password" autocomplete="new-password" minlength="8">
+  <button class="primary" style="margin-top:12px" onclick="submitCloudPasswordRecovery()">Save new password</button>
+ </div>
+</div>
 <header>
  <div class="topline">
   <div class="brand"><div class="logo">🎮</div><div><h1>CYBER ARENA <span class="green">V2</span></h1><div class="subtitle">PlayStation Café Management • Local-first build</div></div></div>
@@ -284,6 +295,57 @@ function changePin(){if(document.getElementById('oldPin').value!==data.settings.
 function saveReceiptSettings(){const name=document.getElementById('receiptName').value.trim();const footer=document.getElementById('receiptFooter').value.trim();if(!name){setStatus('🔴 Enter a receipt business name.');return}data.settings.receiptName=name.slice(0,32);data.settings.receiptFooter=footer.slice(0,64);save();setStatus('🟢 Receipt design saved for 80 mm paper.')}
 function savePrintSettings(){data.settings.bridgeUrl=document.getElementById('bridgeUrl').value.trim();data.settings.bridgeToken=document.getElementById('bridgeToken').value.trim();save();setStatus('🟢 Printer bridge settings saved. Ensure the local bridge is installed and secured.')}
 
+// Supabase email recovery: access tokens arrive in the URL fragment after verification.
+const cloudRecoveryParams=new URLSearchParams(location.hash.startsWith('#')?location.hash.slice(1):'');
+const cloudRecoveryType=cloudRecoveryParams.get('type');
+const cloudRecoveryToken=cloudRecoveryParams.get('access_token');
+function initCloudPasswordRecovery(){
+ const panel=document.getElementById('cloudRecoveryPanel');
+ const message=document.getElementById('cloudRecoveryMessage');
+ if(cloudRecoveryParams.get('error_code')||cloudRecoveryParams.get('error')){
+  panel.classList.remove('hidden');
+  document.getElementById('cloudRecoveryForm').classList.add('hidden');
+  message.textContent='This recovery link is invalid or expired. Request one new recovery email and open the newest link.';
+  return;
+ }
+ if(cloudRecoveryType==='recovery'){
+  panel.classList.remove('hidden');
+  if(!cloudRecoveryToken){
+   document.getElementById('cloudRecoveryForm').classList.add('hidden');
+   message.textContent='The recovery link did not include a valid access token. Request a fresh recovery email.';
+   return;
+  }
+  const oldUrl=document.getElementById('cloudUrl')?.value||'';
+  const oldKey=document.getElementById('cloudKey')?.value||'';
+  document.getElementById('recoveryProjectUrl').value=oldUrl;
+  document.getElementById('recoveryPublicKey').value=oldKey;
+  message.textContent='Enter a new password for your Supabase Auth account. This does not change Cyber Arena business records.';
+ }
+}
+async function submitCloudPasswordRecovery(){
+ const url=document.getElementById('recoveryProjectUrl').value.trim().replace(/\\/$/,'');
+ const key=document.getElementById('recoveryPublicKey').value.trim();
+ const password=document.getElementById('recoveryNewPassword').value;
+ const confirmPassword=document.getElementById('recoveryConfirmPassword').value;
+ const message=document.getElementById('cloudRecoveryMessage');
+ if(!/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(url)){message.textContent='Enter the valid HTTPS Supabase Project URL.';return}
+ if(!key||/service_role|sb_secret_/i.test(key)){message.textContent='Use only the public anon / publishable key.';return}
+ if(password.length<8){message.textContent='Use a password with at least 8 characters.';return}
+ if(password!==confirmPassword){message.textContent='The passwords do not match.';return}
+ if(!cloudRecoveryToken||cloudRecoveryType!=='recovery'){message.textContent='Recovery token missing or expired. Request a fresh recovery email.';return}
+ const button=document.querySelector('#cloudRecoveryForm button');
+ button.disabled=true;message.textContent='Saving your new password…';
+ try{
+  const response=await fetch(url+'/auth/v1/user',{method:'PUT',headers:{apikey:key,'Authorization':'Bearer '+cloudRecoveryToken,'Content-Type':'application/json'},body:JSON.stringify({password}),cache:'no-store'});
+  if(!response.ok){const detail=(await response.text()).slice(0,220);throw Error('Supabase rejected the password update ('+response.status+'). '+detail)}
+  history.replaceState(null,document.title,location.pathname+location.search);
+  document.getElementById('recoveryNewPassword').value='';
+  document.getElementById('recoveryConfirmPassword').value='';
+  document.getElementById('cloudRecoveryForm').classList.add('hidden');
+  message.textContent='Password updated successfully. Return to Settings → Supabase cloud backup and sign in using your new password.';
+ }catch(e){message.textContent='Password reset failed: '+e.message;button.disabled=false}
+}
+
 // Cloud credentials are never saved to localStorage. Cloud writes are manual and revision-checked.
 let cloudSession=null;
 function cloudMessage(message){document.getElementById('cloudStatus').textContent=message;setStatus(message)}
@@ -311,6 +373,7 @@ let ownerUnlocked=false;
 document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>{if(btn.dataset.tab==='settings'&&!ownerUnlocked){openPin();return}if(btn.dataset.tab!=='settings')ownerUnlocked=false;document.getElementById('arenaMenu').classList.add('hidden');document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===btn.dataset.tab))}));
 function tick(){const expired=Object.values(data.active).filter(a=>a.endsAt&&!a.pausedAt&&a.endsAt<=Date.now());if(expired.length){const key=expired.map(a=>a.id).join(',');if(!window._alerted)window._alerted=new Set();for(const a of expired){if(!window._alerted.has(a.id)){window._alerted.add(a.id);setStatus(`⏰ ${a.stationId} countdown reached zero — session is still running.`);try{if('Notification'in window&&Notification.permission==='granted')new Notification('Cyber Arena: Time expired',{body:`${a.stationId} session is still running.`});else if(navigator.vibrate)navigator.vibrate([250,100,250])}catch(e){}}}}else window._alerted=new Set();renderStations();const now=new Date(),p=localParts(now);if(data.lastArchiveDay!==baghdadDayStart(now))archiveEligible(false)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){archiveEligible(false);tick()}});
+initCloudPasswordRecovery();
 archiveEligible(false);renderAll();setInterval(tick,1000);
 </script>
 <script src="./cloud/cloud-sync.js"></script>

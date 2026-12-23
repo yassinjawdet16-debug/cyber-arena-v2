@@ -323,12 +323,12 @@ function initCloudPasswordRecovery(){
  }
 }
 async function submitCloudPasswordRecovery(){
- const url=document.getElementById('recoveryProjectUrl').value.trim().replace(/\\/$/,'');
+ const url=document.getElementById('recoveryProjectUrl').value.trim().replace(/\/$/,'');
  const key=document.getElementById('recoveryPublicKey').value.trim();
  const password=document.getElementById('recoveryNewPassword').value;
  const confirmPassword=document.getElementById('recoveryConfirmPassword').value;
  const message=document.getElementById('cloudRecoveryMessage');
- if(!/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(url)){message.textContent='Enter the valid HTTPS Supabase Project URL.';return}
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)){message.textContent='Enter the valid HTTPS Supabase Project URL.';return}
  if(!key||/service_role|sb_secret_/i.test(key)){message.textContent='Use only the public anon / publishable key.';return}
  if(password.length<8){message.textContent='Use a password with at least 8 characters.';return}
  if(password!==confirmPassword){message.textContent='The passwords do not match.';return}

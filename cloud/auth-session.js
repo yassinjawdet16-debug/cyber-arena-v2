@@ -37,6 +37,7 @@ function createSession(options){
     throw Error('Cloud token refresh failed: '+detail);
    }
    const auth=await response.json();
+   if(stopped)throw Error('Auth session stopped during token refresh');
    if(!auth||typeof auth.access_token!=='string'||typeof auth.refresh_token!=='string')throw Error('Supabase did not return rotated access and refresh tokens');
    accessToken=auth.access_token;
    refreshToken=auth.refresh_token;

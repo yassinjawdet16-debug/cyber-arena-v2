@@ -11,8 +11,9 @@
 - The sign-in handler currently stores the access token and expiry but does not retain the refresh token. Long-running live sync must add safe refresh-token rotation before a persistent connection can be reliable.
 - The safety workflow runs on pushes to `main` and pull requests targeting `main`; the deployment workflow only deploys from `main`. Development branch work therefore remains off the live website until merged.
 - A first isolated read-only receiver exists at `cloud/live-sync.js`; it rejects wrong-owner, malformed, duplicate, and out-of-order events, refuses to replace local pending edits, and preserves the local PIN/printer settings when applying a validated snapshot.
-- A separate experimental transport now exists at `cloud/realtime-transport.js`. It opens a Supabase Realtime v2 WebSocket, joins a filtered `arena_snapshots` Postgres Changes subscription for the authenticated owner, sends heartbeats, accepts refreshed access tokens, normalizes incoming row records for the receiver, and retries unexpected disconnects. It is intentionally not wired to the main app or the production Supabase project yet.
-- Dependency-free tests now exist for the guarded receiver and transport (`tests/live-sync.test.cjs` and `tests/realtime-transport.test.cjs`). The tests have been added to the safety workflow but have not yet been executed.
+- A separate experimental transport exists at `cloud/realtime-transport.js`. It opens a Supabase Realtime v2 WebSocket, joins a filtered `arena_snapshots` Postgres Changes subscription for the authenticated owner, sends heartbeats, accepts refreshed access tokens, normalizes incoming row records for the receiver, and retries unexpected disconnects. It is intentionally not wired to the main app or production Supabase project yet.
+- An in-memory Auth helper now exists at `cloud/auth-session.js`. It refreshes through Supabase Auth's `grant_type=refresh_token` endpoint, replaces both access and refresh tokens after successful rotation, schedules the next refresh, exposes token changes to a callback, and clears its tokens/timer on stop. It does not persist credentials. This helper is not yet wired to the sign-in UI or realtime transport.
+- Dependency-free tests now exist for the guarded receiver, transport, and Auth helper (`tests/live-sync.test.cjs`, `tests/realtime-transport.test.cjs`, and `tests/auth-session.test.cjs`). The tests have been added to the safety workflow but have not yet been executed.
 - The printer bridge is local and must remain local. Printer URL/token and owner PIN are excluded from cloud snapshots.
 
 ## Critical safety finding
@@ -24,7 +25,7 @@ Do not simply call the current full-snapshot upload from every `save()` and do n
 ### Stage A — Read-only live updates
 1. Keep localStorage as the local recovery/cache layer.
 2. Add authenticated Supabase Realtime subscription to `arena_snapshots`, filtered by the signed-in owner.
-3. Retain and rotate the Supabase refresh token securely in memory; refresh before access-token expiry and reconnect the channel after refresh/reconnect.
+3. Wire `cloud/auth-session.js` to sign-in, keep the rotating refresh token in memory only, and update the active Realtime channel with each refreshed access token.
 4. On a remote update, compare the incoming revision with the last accepted revision.
 5. If the local state has no pending local edits, validate and apply the remote snapshot while preserving local-only PIN and printer settings; then render.
 6. If local edits are pending, do not replace local state. Show a conflict/pending status and preserve both copies.

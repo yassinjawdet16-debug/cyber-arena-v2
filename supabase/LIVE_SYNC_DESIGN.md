@@ -10,8 +10,9 @@
 - The current tests cover adapter sanitization/revision checks and fingerprint comparison. There are no live subscription, concurrent-client, active-session, token-refresh, or realtime integration tests.
 - The sign-in handler currently stores the access token and expiry but does not retain the refresh token. Long-running live sync must add safe refresh-token rotation before a persistent connection can be reliable.
 - The safety workflow runs on pushes to `main` and pull requests targeting `main`; the deployment workflow only deploys from `main`. Development branch work therefore remains off the live website until merged.
-- A first isolated read-only receiver now exists at `cloud/live-sync.js`; it rejects wrong-owner, malformed, duplicate, and out-of-order events, refuses to replace local pending edits, and preserves the local PIN/printer settings when applying a validated snapshot. It is not yet wired to a WebSocket subscription or the UI.
-- A dependency-free test at `tests/live-sync.test.cjs` covers those receiver safeguards and is included in the safety workflow.
+- A first isolated read-only receiver exists at `cloud/live-sync.js`; it rejects wrong-owner, malformed, duplicate, and out-of-order events, refuses to replace local pending edits, and preserves the local PIN/printer settings when applying a validated snapshot.
+- A separate experimental transport now exists at `cloud/realtime-transport.js`. It opens a Supabase Realtime v2 WebSocket, joins a filtered `arena_snapshots` Postgres Changes subscription for the authenticated owner, sends heartbeats, accepts refreshed access tokens, normalizes incoming row records for the receiver, and retries unexpected disconnects. It is intentionally not wired to the main app or the production Supabase project yet.
+- Dependency-free tests now exist for the guarded receiver and transport (`tests/live-sync.test.cjs` and `tests/realtime-transport.test.cjs`). The tests have been added to the safety workflow but have not yet been executed.
 - The printer bridge is local and must remain local. Printer URL/token and owner PIN are excluded from cloud snapshots.
 
 ## Critical safety finding
@@ -42,7 +43,7 @@ Before allowing both devices to edit simultaneously, implement a server-enforced
 
 ## Required database and test work
 
-- Verify `arena_snapshots` is in the Supabase Realtime publication; add it idempotently in a reviewed migration if absent.
+- Verify `arena_snapshots` is in the Supabase Realtime publication on a disposable test project; add it idempotently in a reviewed migration only after the test project is confirmed.
 - Confirm RLS and owner filtering for realtime delivery.
 - Add tests for remote update delivery, duplicate/reordered events, disconnect/reconnect, token refresh, stale revision rejection, pending local edits, active-session propagation, and printer-secret/PIN preservation.
 - Run tests against a separate Supabase test project/account and disposable browser profiles before production.

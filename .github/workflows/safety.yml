@@ -22,7 +22,7 @@ jobs:
           const fs = require('node:fs');
           const vm = require('node:vm');
           const html = fs.readFileSync('index.html','utf8');
-          const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
           if (!scripts.length) throw Error('No inline scripts found');
           scripts.forEach((m, i) => new vm.Script(m[1], { filename: 'inline-' + i + '.js' }));
           NODE
@@ -30,6 +30,7 @@ jobs:
         run: |
           node --check cloud/cloud-sync.js
           node --check cloud/live-sync.js
+          node --check cloud/realtime-transport.js
           node --check i18n/languages.js
       - name: Run safety checks
         run: |
@@ -37,6 +38,7 @@ jobs:
           node tests/cloud.test.cjs
           node tests/cloud-fingerprint.test.cjs
           node tests/live-sync.test.cjs
+          node tests/realtime-transport.test.cjs
           node tests/finance.test.cjs
           node tests/new-features.test.cjs
           node tests/daily-report.test.cjs

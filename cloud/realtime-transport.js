@@ -9,7 +9,7 @@ function createSubscription(options){
  if(!Socket)throw Error('WebSocket is unavailable');
  const project=new URL(options.url);
  if(project.protocol!=='https:')throw Error('Supabase URL must use HTTPS');
- let socket=null,stopped=true,joined=false,heartbeat=null,retry=null,attempt=0,ref=0,joinRef=null;
+ let socket=null,stopped=true,joined=false,subscribed=false,replicationReady=false,heartbeat=null,retry=null,attempt=0,ref=0,joinRef=null,joinMessageRef=null;
  const topic='realtime:arena-snapshots-'+options.ownerId;
  const retryDelays=[1000,2000,5000,10000];
  function status(message){if(typeof options.onStatus==='function')options.onStatus(message)}
@@ -27,7 +27,7 @@ function createSubscription(options){
   retry=setTimeout(()=>{retry=null;connect()},delay);
  }
  function disconnectSocket(){
-  joined=false;
+  joined=false;subscribed=false;replicationReady=false;
   if(socket){const old=socket;socket=null;try{old.close()}catch(e){}}
   if(heartbeat)clearInterval(heartbeat);heartbeat=null;
  }
@@ -43,23 +43,24 @@ function createSubscription(options){
   current.onopen=()=>{
    if(stopped||socket!==current)return;
    joinRef=nextRef();
+   joinMessageRef=nextRef();
    const token=options.getToken();
    if(!token){status('Realtime waiting for cloud sign-in.');current.close();return}
    const payload={config:{broadcast:{ack:false,self:false,replication_ready:true},presence:{enabled:false},postgres_changes:[{event:'*',schema:'public',table:'arena_snapshots',filter:'owner_id=eq.'+options.ownerId,select:['owner_id','revision','payload','updated_at']}],private:false},access_token:token};
-   current.send(JSON.stringify([joinRef,nextRef(),topic,'phx_join',payload]));
+   current.send(JSON.stringify([joinRef,joinMessageRef,topic,'phx_join',payload]));
   };
   current.onmessage=(message)=>{
    if(stopped||socket!==current)return;
    let packet;try{packet=JSON.parse(message.data)}catch(e){status('Realtime received an unreadable message.');return}
    if(!Array.isArray(packet)||packet.length<5)return;
    const event=packet[3],payload=packet[4]||{};
-   if(event==='phx_reply'&&payload.status==='ok'){
-    joined=true;attempt=0;status('Realtime connected; waiting for cloud changes.');
+   if(event==='phx_reply'&&packet[1]===joinMessageRef&&payload.status==='ok'){
+    joined=true;attempt=0;subscribed=false;replicationReady=false;status('Realtime channel joined; waiting for Postgres subscription confirmation.');
     if(heartbeat)clearInterval(heartbeat);
     heartbeat=setInterval(()=>send('heartbeat',{},'phoenix',null),20000);
     return;
    }
-   if(event==='phx_reply'&&payload.status==='error'){status('Realtime subscription rejected. Check table publication and account access.');disconnectSocket();scheduleReconnect();return}
+   if(event==='phx_reply'&&packet[1]===joinMessageRef&&payload.status==='error'){const reason=payload.response&&payload.response.reason;status('Realtime join rejected: '+(reason||'check table publication and account access'));disconnectSocket();scheduleReconnect();return}
    if(event==='postgres_changes'){
     const record=payload.data&&payload.data.record;
     if(record&&record.owner_id===options.ownerId){
@@ -81,8 +82,8 @@ function createSubscription(options){
   return send('access_token',{access_token:token});
  }
  function stop(){stopped=true;clearTimers();if(joined)send('phx_leave',{});disconnectSocket();status('Realtime stopped.')}
- function isConnected(){return joined&&!!socket&&socket.readyState===1}
- return {start,stop,updateToken,isConnected};
+ function isConnected(){return joined&&subscribed&&replicationReady&&!!socket&&socket.readyState===1}
+ return {start,stop,updateToken,isConnected,isJoined:()=>joined,isSubscribed:()=>subscribed};
 }
 global.CyberArenaRealtime={createSubscription};
 })(typeof window!=='undefined'?window:globalThis);

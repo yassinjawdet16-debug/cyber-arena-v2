@@ -39,6 +39,7 @@ jobs:
           node tests/cloud.test.cjs
           node tests/cloud-fingerprint.test.cjs
           node tests/live-sync.test.cjs
+          node tests/live-sync-integration.test.cjs
           node tests/realtime-transport.test.cjs
           node tests/auth-session.test.cjs
           node tests/finance.test.cjs

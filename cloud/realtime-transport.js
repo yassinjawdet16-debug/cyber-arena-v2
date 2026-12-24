@@ -69,7 +69,17 @@ function createSubscription(options){
     }
     return;
    }
-   if(event==='system'&&payload.status==='error'){status('Realtime stream error: '+(payload.message||'subscription unavailable'));disconnectSocket();scheduleReconnect();return}
+   if(event==='system'){
+    if(payload.extension==='postgres_changes'){
+     if(payload.status==='ok'){subscribed=true;status('Realtime Postgres subscription active.');}
+     else{subscribed=false;status('Realtime Postgres subscription '+(payload.status||'degraded')+': '+(payload.message||'subscription unavailable'));}
+     return;
+    }
+    if(payload.extension==='system'){
+     if(payload.status==='ok'){replicationReady=true;status('Realtime replication connection ready.');return;}
+     status('Realtime stream error: '+(payload.message||'subscription unavailable'));disconnectSocket();scheduleReconnect();return;
+    }
+   }
    if(event==='phx_error'||event==='phx_close'){disconnectSocket();scheduleReconnect()}
   };
   current.onerror=()=>{status('Realtime connection error.');};

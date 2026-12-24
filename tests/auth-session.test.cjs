@@ -34,6 +34,7 @@ assert.equal(timers[0].ms,3540000);
  assert.equal(timers.at(-1).cleared,true);
  let failed=false;
  const expired=context.CyberArenaAuthSession.createSession({url:'https://example.supabase.co',anonKey:'key',auth:{access_token:'a',refresh_token:'r'},fetchImpl:async()=>({ok:false,status:400,json:async()=>({msg:'refresh token revoked'})}),onStatus:m=>statuses.push(m)});
+ expired.start();
  try{await expired.refreshNow()}catch(e){failed=/revoked/.test(e.message)}
  assert.equal(failed,true,'refresh errors must be surfaced, not silently replaced');
  expired.stop();

@@ -31,6 +31,7 @@ jobs:
           node --check cloud/cloud-sync.js
           node --check cloud/live-sync.js
           node --check cloud/realtime-transport.js
+          node --check cloud/auth-session.js
           node --check i18n/languages.js
       - name: Run safety checks
         run: |
@@ -39,6 +40,7 @@ jobs:
           node tests/cloud-fingerprint.test.cjs
           node tests/live-sync.test.cjs
           node tests/realtime-transport.test.cjs
+          node tests/auth-session.test.cjs
           node tests/finance.test.cjs
           node tests/new-features.test.cjs
           node tests/daily-report.test.cjs

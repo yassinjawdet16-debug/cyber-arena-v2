@@ -8,6 +8,8 @@
 - The database RPC uses an owner-scoped advisory lock and compare-and-swap revision check. This prevents a stale full-snapshot write from silently replacing a newer cloud revision.
 - The current UI blocks manual upload/recovery while either snapshot contains active sessions.
 - The current tests cover adapter sanitization/revision checks and fingerprint comparison. There are no live subscription, concurrent-client, active-session, token-refresh, or realtime integration tests.
+- The sign-in handler currently stores the access token and expiry but does not retain the refresh token. Long-running live sync must add safe refresh-token rotation before a persistent connection can be reliable.
+- The safety workflow runs on pushes to `main` and pull requests targeting `main`; the deployment workflow only deploys from `main`. Development branch work therefore remains off the live website until merged.
 - The printer bridge is local and must remain local. Printer URL/token and owner PIN are excluded from cloud snapshots.
 
 ## Critical safety finding
@@ -19,10 +21,10 @@ Do not simply call the current full-snapshot upload from every `save()` and do n
 ### Stage A — Read-only live updates
 1. Keep localStorage as the local recovery/cache layer.
 2. Add authenticated Supabase Realtime subscription to `arena_snapshots`, filtered by the signed-in owner.
-3. On a remote update, compare the incoming revision with the last accepted revision.
-4. If the local state has no pending local edits, validate and apply the remote snapshot while preserving local-only PIN and printer settings; then render.
-5. If local edits are pending, do not replace local state. Show a conflict/pending status and preserve both copies.
-6. Add heartbeat/reconnect handling and refresh the Auth session before expiry.
+3. Retain and rotate the Supabase refresh token securely in memory; refresh before access-token expiry and reconnect the channel after refresh/reconnect.
+4. On a remote update, compare the incoming revision with the last accepted revision.
+5. If the local state has no pending local edits, validate and apply the remote snapshot while preserving local-only PIN and printer settings; then render.
+6. If local edits are pending, do not replace local state. Show a conflict/pending status and preserve both copies.
 7. This stage is read-only: no automatic writes from `save()`.
 
 ### Stage B — Serialized single-writer snapshot commits
@@ -31,10 +33,10 @@ Do not simply call the current full-snapshot upload from every `save()` and do n
 3. Apply a remote snapshot only when there are no uncommitted local edits.
 4. Add explicit UI states: Connected, Syncing, Synced, Offline/Pending, Conflict.
 5. Keep a recoverable local copy before any remote replacement.
-6. Enable this first with one active operator device; the other device receives live read-only updates.
+6. Enable this first with one active operator device; the other device receives live read-only updates. Provide a deliberate writer handoff so the operator can switch which device is allowed to make cloud commits.
 
-### Stage C — Safe operator handoff / multi-writer
-Before allowing both devices to edit simultaneously, implement a server-enforced command/transaction model (or equivalent row-level transactional model) for station occupancy, session lifecycle, bills, sales, adjustments, and idempotency. A whole-JSON snapshot is not sufficient to safely merge simultaneous business operations.
+### Stage C — Safe simultaneous multi-writer
+Before allowing both devices to edit simultaneously, implement a server-enforced command/transaction model (or equivalent row-level transactional model) for station occupancy, session lifecycle, bills, sales, adjustments, and idempotency. A whole-JSON snapshot is not sufficient to safely merge simultaneous business operations. Until this stage exists, do not advertise both devices as simultaneous writers.
 
 ## Required database and test work
 

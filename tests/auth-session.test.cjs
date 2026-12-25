@@ -5,13 +5,13 @@ const source=fs.readFileSync('cloud/auth-session.js','utf8');
 const timers=[];
 const context={setTimeout:(fn,ms)=>{const t={fn,ms,cleared:false};timers.push(t);return t},clearTimeout:t=>{if(t)t.cleared=true},Date,Promise,Error,URL,fetch:undefined};
 vm.runInNewContext(source,context);
-let calls=[],tokens=[],statuses=[];
+let calls=[],tokens=[],authUpdates=[],statuses=[];
 let responseBody={access_token:'access-2',refresh_token:'refresh-2',expires_in:1800};
 const session=context.CyberArenaAuthSession.createSession({
  url:'https://example.supabase.co/',anonKey:'public-key',
  auth:{access_token:'access-1',refresh_token:'refresh-1',expires_in:3600},
  fetchImpl:async(url,init)=>{calls.push({url,init});return {ok:true,json:async()=>responseBody}},
- onToken:async token=>tokens.push(token),onStatus:message=>statuses.push(message),refreshMarginMs:60000
+ onToken:async token=>tokens.push(token),onAuth:async auth=>authUpdates.push(auth),onStatus:message=>statuses.push(message),refreshMarginMs:60000
 });
 assert.equal(session.getAccessToken(),'access-1');
 session.start();
@@ -26,6 +26,8 @@ assert.equal(timers[0].ms,3540000);
  assert.equal(JSON.parse(calls[0].init.body).refresh_token,'refresh-1');
  assert.equal(session.getAccessToken(),'access-2');
  assert.equal(tokens[0],'access-2');
+ assert.equal(authUpdates[0].access_token,'access-2');
+ assert.equal(authUpdates[0].refresh_token,'refresh-2','rotated refresh token must be exposed for tab-scoped persistence');
  assert.equal(result.expiresAt,session.getExpiresAt());
  assert.equal(timers.at(-1).ms,1740000);
  session.stop();

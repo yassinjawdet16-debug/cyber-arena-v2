@@ -43,6 +43,7 @@ function createSession(options){
    refreshToken=auth.refresh_token;
    expiresAt=Date.now()+(Number(auth.expires_in)||3600)*1000;
    if(typeof options.onToken==='function')await options.onToken(accessToken);
+   if(typeof options.onAuth==='function')await options.onAuth({access_token:accessToken,refresh_token:refreshToken,expires_in:Number(auth.expires_in)||3600});
    status('Cloud sign-in refreshed.');
    schedule();
    return {accessToken,expiresAt};

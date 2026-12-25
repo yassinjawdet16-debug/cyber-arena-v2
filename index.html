@@ -396,6 +396,7 @@ function startLiveSync(){
     localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
     cloudSession.baseline={revision,fingerprint:cloudSnapshotFingerprint(snapshot)};
     cloudSession.revision=revision;
+    persistCloudSessionState();
     renderAll();
    }catch(error){data=previous;throw error}
   },

@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, phase-2-live-sync-audit, phase-2-tab-session-persistence]
   pull_request:
-    branches: [main]
+    branches: [main, phase-2-live-sync-audit]
   workflow_dispatch:
 permissions:
   contents: read

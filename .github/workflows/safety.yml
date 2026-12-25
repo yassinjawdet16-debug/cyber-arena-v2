@@ -1,7 +1,7 @@
 name: Cyber Arena Safety Checks
 on:
   push:
-    branches: [main, phase-2-live-sync-audit]
+    branches: [main, phase-2-live-sync-audit, phase-2-tab-session-persistence]
   pull_request:
     branches: [main]
   workflow_dispatch:
